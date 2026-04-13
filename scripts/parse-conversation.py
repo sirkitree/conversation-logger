@@ -10,7 +10,7 @@ from pathlib import Path
 def parse_conversation(jsonl_path, output_path, session_id="unknown"):
     """Parse a JSONL conversation file into markdown"""
 
-    with open(output_path, 'w') as outfile:
+    with open(output_path, 'w', encoding='utf-8') as outfile:
         # Write header
         from datetime import datetime
         outfile.write("# Conversation Log\n")
@@ -19,7 +19,7 @@ def parse_conversation(jsonl_path, output_path, session_id="unknown"):
         outfile.write("\n---\n\n")
 
         # Process each line
-        with open(jsonl_path, 'r') as infile:
+        with open(jsonl_path, 'r', encoding='utf-8') as infile:
             for line in infile:
                 try:
                     data = json.loads(line)
@@ -32,8 +32,17 @@ def parse_conversation(jsonl_path, output_path, session_id="unknown"):
                     if msg_type == 'user' and role == 'user':
                         content = message.get('content')
 
-                        # Skip if content is a list (tool results)
                         if isinstance(content, list):
+                            # Extract text items from array content
+                            texts = []
+                            for item in content:
+                                if isinstance(item, dict) and item.get('type') == 'text':
+                                    text = item.get('text', '').strip()
+                                    if text and 'Caveat:' not in text and '<command-name>' not in text and '<local-command-stdout>' not in text:
+                                        texts.append(text)
+                            if texts:
+                                outfile.write("## USER\n\n")
+                                outfile.write("\n\n".join(texts) + "\n\n")
                             continue
 
                         # Skip meta messages
